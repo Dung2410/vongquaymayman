@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>Ai thông minh hơn nhân viên VNPT</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root {
+  --bg: #0f1724;
+  --panel: #0b1220;
+  --accent: #06b6d4;
+  --text: #e6eef6;
+}
+
+body {
+  font-family: Inter, system-ui, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+  background: linear-gradient(180deg, #071228 0%, #0f1724 100%);
+  color: var(--text);
+  margin: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+h1 {
+  margin: 6px 0 24px;
+  font-size: clamp(28px, 5vw, 60px); /* responsive tiêu đề */
+  color: #c8f3ff;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+  margin-top: 30px;
+  justify-content: center;
+}
+
+button {
+  background: var(--accent);
+  color: #042;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: clamp(14px, 3vw, 18px);
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+#wheelWrap {
+  position: relative;
+  width: min(92vmin, 560px);
+  height: min(92vmin, 560px);
+}
+
+canvas#wheelCanvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .6);
+}
+
+.pointer {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.pointer svg {
+  width: clamp(36px, 6vw, 56px);
+  height: clamp(36px, 6vw, 56px);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6));
+}
+
+.panel {
+  width: min(92vmin, 560px);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 10px;
+  border-radius: 10px;
+  margin-top: 14px;
+}
+
+textarea#qjson {
+  width: 100%;
+  height: 120px;
+  background: #051026;
+  color: #dff3ff;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  resize: vertical;
+}
+
+label.file {
+  display: inline-block;
+  padding: 6px 8px;
+  background: #062533;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.small {
+  font-size: 13px;
+  color: #bfecef;
+}
+
+/* popup */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .6);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.modal {
+  background: #042433;
+  color: #e8fbff;
+  padding: 18px;
+  border-radius: 10px;
+  min-width: 280px;
+  max-width: 90%;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+  text-align: center;
+}
+
+.modal h2 {
+  margin: 0 0 10px;
+  font-size: clamp(18px, 4vw, 22px);
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.answers button {
+  background: #00474f;
+  color: #dff8fb;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: clamp(14px, 3.5vw, 18px);
+}
+
+.answers button.wrong { background: #6f1e2e; }
+.answers button.correct { background: #0a6c2f; }
+
+.modal .muted {
+  font-size: clamp(16px, 4vw, 20px);
+  margin-top: 8px;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fireworkCanvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+footer {
+  margin-top: 14px;
+  color: #9adfe8;
+  font-size: 13px;
+}
+
+.imglogo80, .imglogo4, .imglogo, .imglogo2, .imglogo3, .imglogo1 {
+  max-width: 20%;
+}
+
+.imglogo80 { position: fixed; top: 50%; transform: translateY(-50%); left: 30px; }
+.imglogo4  { position: fixed; top: 67%; transform: translateY(-67%); right: 40px; }
+.imglogo   { position: fixed; top: 20%; transform: translateY(-20%); right: 10px; }
+.imglogo2  { position: fixed; top: 65%; transform: translateY(-65%); right: 150px; }
+.imglogo3  { position: fixed; top: 70%; transform: translateY(-70%); right: 120px; }
+.imglogo1  { position: fixed; top: 85%; transform: translateY(-85%); right: 80px; }
+
+#spinBtn {
+  width: clamp(160px, 40vw, 200px);
+  font-size: clamp(20px, 5vw, 30px);
+}
+
+</style>
+</head>
+<body>
+<image class="imglogo80" src="https://vnpt.com.vn/Design/images/popup_80_nam_new.png" width="400"/>
+<h1>Ai thông minh hơn nhân viên VNPT ?</h1>
+
+<image class="imglogo" src="https://drive.google.com/uc?export=view&id=1-dtF2Blc8AVBq_XGfETUIw5zDWCeooqR" width="500">
+<image class="imglogo4" src="gift4.png" width="145">
+<image class="imglogo2" src="gift2.png" width="300">
+<image class="imglogo3" src="gift3.png" width="300">
+<image class="imglogo1" src="gift5.png" width="300">
+
+<div id="wheelWrap">
+  <canvas id="wheelCanvas" width="700" height="700"></canvas>
+  <div class="pointer" aria-hidden>
+    <!-- arrow pointer -->
+    <svg viewBox="0 0 100 100">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffecb3"/></linearGradient></defs>
+      <path d="M50 6 L62 36 L50 32 L38 36 Z" fill="url(#g)"/>
+      <circle cx="50" cy="50" r="6" fill="#fff" stroke="#ffefb8" stroke-width="1.5"/>
+    </svg>
+  </div>
+</div>
+<div class="controls">
+  <button id="spinBtn">QUAY</button>
+   
+  <button style="display:none" id="btnLoad" class="ghost">Load questions</button>
+  <button style="display:none" id="btnReset" class="ghost">Reset mặc định</button>
+  <label style="display:none" class="file small">Spin nhạc <input id="spinFile" type="file" accept="audio/*" style="display:none"></label>
+  <label style="display:none" class="file small">Âm thành đúng <input id="successFile" type="file" accept="audio/*" style="display:none"></label>
+  <label style="display:none" class="file small">Âm thành sai <input id="failFile" type="file" accept="audio/*" style="display:none"></label>
+  <label style="display:none" class="file small">Reveal âm <input id="revealFile" type="file" accept="audio/*" style="display:none"></label>
+</div>
+<div class="panel" style="display:none">
+  <div class="row"><strong class="small">Bộ câu hỏi (JSON)</strong></div>
+  <div style="margin-top:8px" class="row">
+    <textarea id="qjson" placeholder='Nhập JSON danh sách câu hỏi. Mẫu: [{"type":"mcq","q":"...","choices":["a","b","c"],"correct":1},{"type":"open","q":"...","answer":"..."}]'></textarea>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div class="small">Số ô: <span id="cellsCount">65</span> (vòng có 65 ô màu). Các câu sẽ được đặt tuần tự, ô thừa là "Trống")</div>
+  </div>
+  
+</div>
+<div style="margin-top:8px" class="row">
+    <button id="btnShowRemaining" style="display:none" class="ghost">Xem còn bao nhiêu câu</button>
+    <div id="status" class="small" style="margin-left:auto">Trạng thái: sẵn sàng</div>
+  </div>
+
+<!-- Popup -->
+<div id="overlay" class="overlay">
+  <canvas id="fireCanvas" class="fireworkCanvas"></canvas>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="modalQ">Câu hỏi</h2>
+    <div id="modalBody" class="small muted">...</div>
+    <div class="answers" id="modalAnswers"></div>
+    <div class="flex-between">
+      <div>
+        <button id="btnReveal" class="ghost">Hiện đáp án</button>
+        <button id="btnSkip" class="ghost">Loại khỏi danh sách</button>
+      </div>
+      <div><button id="btnClose" class="ghost">Đóng</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- audio elements (use object URLs when user uploads) -->
+<audio id="spinAudio" loop></audio>
+<audio id="successAudio"></audio>
+<audio id="failAudio"></audio>
+<audio id="revealAudio"></audio>
+
+<script>
+/* ========== CẤU HÌNH & DỮ LIỆU MẪU ========== */
+const DEFAULT_CELLS = 75;
+const defaultQuestions = [
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết yếu tố 'Nhanh' làm nên Sức mạnh phát triển của VNPT được thể hiện như thế nào?",
+        "choices": [
+            "Bàn nhanh",
+            "Quyết nhanh",
+            "Làm nhanh",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Đông Du ai đã đưa người? Còn ai đập đá giữa trời trơ trơ?",
+        "answer": "Phan Bội Châu và Phan Châu Trinh"
+    },
+    {
+        "type": "open",
+        "q": "Từ gì bỏ đầu thành tên quốc gia, mất đuôi ra một loài chim?",
+        "answer": "Cúc (Bỏ C thành Úc, bỏ C thành Cú)"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Tầm nhìn của VNPT là gì?",
+        "choices": [
+            "Truyền thống vẻ vang, đạo lý bền vững",
+            "Số 1 Việt Nam – Ngang tầm thế giới",
+            "Nhanh chóng – Chính xác – An toàn – Tiện lợi – Văn minh"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Giá trị Văn hóa VNPT hướng tới là gì?",
+        "choices": [
+            "VNPT – Kết nối mọi người",
+            "Chuyên biệt – Khác biệt – Hiệu quả",
+            "VNPT – sản phẩm đích thực"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "open",
+        "q": "Lịch nào có thời gian dài nhất?",
+        "answer": "Lịch sử"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Chuẩn mực hình ảnh của VNPT là gì?",
+        "choices": [
+            "Dám nghĩ - Dám làm - Dám chịu trách nhiệm",
+            "Năng động - Sáng tạo",
+            "Nhiệt huyết - Đổi mới"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "open",
+        "q": "Bánh gì nghe tên đã thấy đau?",
+        "answer": "Bánh Tét"
+    },
+    {
+        "type": "open",
+        "q": "Loại xe không có bánh thường thấy ở đâu?",
+        "answer": "Trong bàn cờ vua"
+    },
+    {
+        "type": "open",
+        "q": "Tôi không phải người, nhưng có thể học, suy nghĩ, thậm chí trả lời bạn thông minh hơn cả người thật. Tôi là gì?",
+        "answer": "Trí tuệ nhân tạo (AI)"
+    },
+    {
+        "type": "open",
+        "q": "Ba của Tèo gọi mẹ của Tý là em dâu, vậy ba của Tý gọi ba của Tèo là gì?",
+        "answer": "Gọi là anh trai"
+    },
+    {
+        "type": "open",
+        "q": "Vào tháng nào con người sẽ ngủ ít nhất trong năm?",
+        "answer": "Tháng 2 (Vì tháng 2 có 28 ngày)"
+    },
+    {
+        "type": "open",
+        "q": "Nhà nào lạnh lẽo nhưng ai cũng muốn tới?",
+        "answer": "Nhà băng"
+    },
+    {
+        "type": "open",
+        "q": "Cơ quan quan trọng nhất của phụ nữ là gì?",
+        "answer": "Hội Liên Hiệp Phụ Nữ"
+    },
+    {
+        "type": "open",
+        "q": "Cái gì con người mua để ăn nhưng không bao giờ ăn?",
+        "answer": "Bát, đũa, dĩa, thìa…"
+    },
+    {
+        "type": "open",
+        "q": "Xe nào không bao giờ giảm đi?",
+        "answer": "Xe tăng"
+    },
+    {
+        "type": "open",
+        "q": "Sông gì vốn dĩ ồn ào?",
+        "answer": "Sông La"
+    },
+    {
+        "type": "open",
+        "q": "Khi sở thú bị cháy, con vật nào chạy ra đầu tiên?",
+        "answer": "Con người"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Trách nhiệm với khách hàng của VNPT là gì?",
+        "choices": [
+            "Nhiệt tình phục vụ khách hàng",
+            "Luôn mang đến sự hài lòng và niềm tin cho khách hàng",
+            "Văn minh, lịch sự"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết các danh hiệu cao quý VNPT được nhà nước phong tặng là những danh hiệu nào?",
+        "choices": [
+            "Huân chương Sao Vàng",
+            "Anh hùng Lao động",
+            "Huân chương Hồ Chí Minh",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Không phải nhân viên, cũng không phải công chức, nhưng có thể tiếp nhận và xử lý thủ tục hành chính cho người dân. Tôi là ai?",
+        "answer": "Kiosk dịch vụ công tự động"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết đường dẫn truy cập website Văn hóa VNPT?",
+        "choices": [
+            "http://vhdn.vnpt.vn",
+            "http://vanhoadoanhnghiep.vnpt.vn",
+            "http://vanhoavnpt.vn"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết nội dung 'Văn hóa ứng xử với đồng nghiệp' thuộc sản phẩm nào của Bộ Tài liệu Văn hóa VNPT?",
+        "choices": [
+            "Quy tắc ứng xử nội bộ VNPT",
+            "Sổ tay Văn hóa VNPT",
+            "Giáo trình điện tử Văn hóa VNPT"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "open",
+        "q": "Không phải mắt thường, nhưng có thể 'soi' ra lỗ hổng hệ thống. Tôi là gì?",
+        "answer": "Công nghệ giám sát an toàn thông tin"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Triết lý kinh doanh của VNPT là gì?",
+        "choices": [
+            "Khách hàng là trung tâm",
+            "Chất lượng là linh hồn",
+            "Hiệu quả là thước đo",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Thứ gì mỗi ngày phải gỡ ra mới có công dụng?",
+        "answer": "Lịch treo tường"
+    },
+    {
+        "type": "open",
+        "q": "Con gì không gáy ò ó o mà người ta vẫn gọi là gà?",
+        "answer": "Gà con và gà mái"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết yếu tố nào thể hiện Sức mạnh kỷ cương của VNPT?",
+        "choices": [
+            "Đoàn kết",
+            "Thống nhất",
+            "Trách nhiệm",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Phương châm hành động của người VNPT là gì?",
+        "choices": [
+            "Nhanh chóng - Chính xác - An toàn - Tiện lợi - Văn minh",
+            "Trung thành - Dũng cảm - Tận tụy - Sáng tạo - Nghĩa tình",
+            "Giữ vững liên lạc trong mọi tình huống"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Trách nhiệm với đối tác của VNPT là gì?",
+        "choices": [
+            "Đề cao trách nhiệm",
+            "Xây dựng mối quan hệ bình đẳng, đề cao chữ Tín vì lợi ích đôi bên và hợp tác cùng phát triển",
+            "Giữ vững quan hệ"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Trách nhiệm với người lao động của VNPT là gì?",
+        "choices": [
+            "Giải quyết công ăn việc làm cho người dân",
+            "Tôn trọng và bảo vệ người lao động",
+            "Đảm bảo mức thu nhập tối thiểu theo quy định của pháp luật"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Sứ mệnh của VNPT là gì?",
+        "choices": [
+            "Cung cấp dịch vụ công ích",
+            "Kinh doanh hiệu quả",
+            "Kết nối mọi người"
+        ],
+        "correct": 2
+    },
+    {
+        "type": "open",
+        "q": "Tôi không phải xe, nhưng có trạm thu – trạm phát. Tôi là gì?",
+        "answer": "Trạm BTS (trạm phát sóng di động)"
+    },
+    {
+        "type": "open",
+        "q": "Cái gì khi xài thì quăng đi, nhưng khi không xài thì lấy lại?",
+        "answer": "Mỏ neo và lưỡi câu"
+    },
+    {
+        "type": "open",
+        "q": "Vua nào mặt sắt đen sì? Vua nào trong thửa hàn vi ở chùa?",
+        "answer": "Vua Mai Hắc Đế (Mai Thúc Loan) và vua Lý Thái Tổ"
+    },
+    {
+        "type": "open",
+        "q": "Con trai và đàn ông có điểm gì khác nhau?",
+        "answer": "Con trai là con vật sống dưới nước, còn đàn ông sống trên cạn."
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết có bao nhiêu cá nhân, tập thể trong Tập đoàn được nhận các danh hiệu cao quý?",
+        "choices": [
+            "52 tập thể được tặng thưởng danh hiệu Anh hùng lực lượng vũ trang;",
+            "19 tập thể được tặng thưởng danh hiệu Anh hùng lao động.",
+            "7 cá nhân được tặng thưởng danh hiệu Anh hùng lao động.",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Các danh hiệu cao quý:",
+        "choices": [
+            "Của Tập đoàn: Anh hùng Lao động năm 29; Của Công đoàn BĐVN: Huân Chương Hồ Chí Minh năm 25",
+            "Của Tập đoàn: Anh hùng Lao động năm 29; Của Công đoàn BĐVN: Huân Chương Hồ Chí Minh năm 27",
+            "Của Tập đoàn: Anh hùng Lao động năm 28; Của Công đoàn BĐVN: Huân Chương Hồ Chí Minh năm 27"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "open",
+        "q": "Người bạn thân của kỹ thuật viên viễn thông, luôn có đèn chớp mà không phát ra tiếng. Là gì?",
+        "answer": "Modem/Router"
+    },
+    {
+        "type": "open",
+        "q": "Tôi là cái 'đám' nhưng không ồn ào. Tôi chứa dữ liệu cả ngày lẫn đêm. Tôi là gì?",
+        "answer": "Điện toán đám mây (Cloud)"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Tập đoàn VNPT thành lập khi nào?",
+        "choices": [
+            "Ngày 7/4/199",
+            "Ngày 5/8/22",
+            "Ngày 9/1/26"
+        ],
+        "correct": 2
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết trách nhiệm của VNPT với môi trường 'Vì một hành tinh xanh' bao gồm những nội dung gì?",
+        "choices": [
+            "Xây dựng cơ quan xanh - sạch - đẹp",
+            "Đảm bảo an toàn, phòng chống cháy nổ",
+            "Ứng dụng công nghệ tiên tiến, thân thiện và bảo vệ môi trường",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Bài hát truyền thống của VNPT là bài nào?",
+        "choices": [
+            "Vươn tới ước mơ",
+            "Bài ca VNPT",
+            "Chúng tôi làm nghề Bưu điện"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Hình ảnh lịch sử của VNPT là hình ảnh nào?",
+        "choices": [
+            "Hình ảnh Vinasat 2",
+            "Hình ảnh Bác Hồ nói chuyện điện thoại",
+            "Hình ảnh tòa nhà VNPT"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "open",
+        "q": "Tôi là 'chữ ký' không cần viết tay, nhưng có giá trị pháp lý. Tôi là gì?",
+        "answer": "Chữ ký số"
+    },
+    {
+        "type": "open",
+        "q": "Mèo tam thể lai mèo tam thể thì ra con gì?",
+        "answer": "Mèo tam thể không đẻ được"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Trách nhiệm với Nhà nước của VNPT như thế nào?",
+        "choices": [
+            "Chấp hành và chịu trách nhiệm trước pháp luật",
+            "Bảo tồn và phát triển vốn của Nhà nước",
+            "Đóng góp vào sự phát triển Viễn thông và CNTT của Việt Nam",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Tôi là 'đường' không có ổ gà, chuyên chở dữ liệu đi muôn nơi. Tôi là gì?",
+        "answer": "Cáp quang (hoặc đường truyền Internet)"
+    },
+    {
+        "type": "open",
+        "q": "Không dây, không thấy, mà kết nối cả thế giới. Tôi là ai?",
+        "answer": "Wi-Fi"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết 'VNPT ca' là bài nào?",
+        "choices": [
+            "Vươn tới ước mơ",
+            "VNPT – Kết nối mọi người",
+            "Bài ca VNPT"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết yếu tố 'Bền vững' làm nên Sức mạnh phát triển của VNPT được thể hiện như thế nào?",
+        "choices": [
+            "Đạo lý bền vững",
+            "Hạ tầng bền vững",
+            "Lợi nhuận bền vững",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Cái gì không có chân, không có đuôi, không có cơ thể mà có nhiều đầu?",
+        "answer": "Cầu truyền hình"
+    },
+    {
+        "type": "open",
+        "q": "Chữ gì mất đầu là hỏi, mất đuôi trả lời?",
+        "answer": "Chữ Tai (Bỏ đầu còn Ai – bỏ đuôi còn Ta)"
+    },
+    {
+        "type": "open",
+        "q": "Con trai có gì quý nhất?",
+        "answer": "Ngọc trai"
+    },
+    {
+        "type": "open",
+        "q": "Không phải bưu tá, không chạy xe, nhưng chuyển tin nhắn cực nhanh mỗi giây. Tôi là gì?",
+        "answer": "Hệ thống truyền dữ liệu/mạng viễn thông"
+    },
+    {
+        "type": "open",
+        "q": "Tôi là 'điện tử', không giấy bút, vẫn giúp bạn nộp hồ sơ hành chính. Tôi là gì?",
+        "answer": "Dịch vụ công trực tuyến"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Sức mạnh gắn kết của VNPT là gì?",
+        "choices": [
+            "Hạ tầng chung",
+            "Sản phẩm chung",
+            "Thương hiệu chung",
+            "Lợi ích chung",
+            "Cả 4 đều đúng"
+        ],
+        "correct": 4
+    },
+    {
+        "type": "open",
+        "q": "Môn thể thao nào càng thắng càng thua?",
+        "answer": "Môn đua xe"
+    },
+    {
+        "type": "open",
+        "q": "Bạn có thể kể ra ba ngày liên tiếp mà không có tên là thứ hai, thứ ba, thứ tư, thứ năm, thứ sáu, thứ bảy, chủ nhật?",
+        "answer": "Hôm qua, hôm nay, ngày mai"
+    },
+    {
+        "type": "open",
+        "q": "Ở đâu 1 con voi có thể ăn 1 cái xe?",
+        "answer": "Cờ tướng"
+    },
+    {
+        "type": "open",
+        "q": "Quần rộng nhất là quần gì?",
+        "answer": "Quần đảo"
+    },
+    {
+        "type": "open",
+        "q": "Có tôi thì hội họp không cần gặp mặt, làm việc không cần đến cơ quan. Tôi là gì?",
+        "answer": "Nền tảng hội nghị trực tuyến / ứng dụng làm việc từ xa"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết trong Sổ tay Văn hóa VNPT thái độ của mỗi cá nhân trên từng lĩnh vực được quy định như thế nào?",
+        "choices": [
+            "Công việc: Hết mình - Hết việc",
+            "Hội họp: Nghiêm túc - Đúng giờ",
+            "Học tập: Tự giác - Kiên trì",
+            "Cả 3 ý trên"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "open",
+        "q": "Nơi nào trên trái đất mà đàn ông ở đó khổ nhất?",
+        "answer": "Nam Cực"
+    },
+    {
+        "type": "open",
+        "q": "Bố mẹ có sáu người con trai, mỗi người con trai có một em gái. Hỏi gia đình đó có bao nhiêu người?",
+        "answer": "9 người (bao gồm 6 người con trai, 1 cô con gái và bố mẹ)"
+    },
+    {
+        "type": "open",
+        "q": "Năm ông cùng ở một nhà, tình huynh nghĩa đệ vào ra thuận hòa. Bốn ông tuổi đã lên ba, một ông đã già mới lại lên hai. Đó là gì?",
+        "answer": "Bàn tay"
+    },
+    {
+        "type": "open",
+        "q": "Tôi có 'mây', không bay nhưng vẫn nâng tầm công nghệ. Tôi là gì?",
+        "answer": "Điện toán đám mây (Cloud computing)"
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết thông điệp chính của văn hóa VNPT là gì?",
+        "choices": [
+            "Lãnh đạo tiên phong, trên dưới đồng lòng, vì Mái nhà chung VNPT",
+            "Xây dựng văn minh Bưu điện",
+            "VNPT – Cuộc sống đích thực"
+        ],
+        "correct": 0
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Logo của VNPT có ý nghĩa gì?",
+        "choices": [
+            "Logo mô phỏng chuyển động của vệ tinh xoay quanh địa cầu",
+            "Logo vẽ nên chữ V, chữ cái đầu tiên trong tên viết tắt VNPT",
+            "Sự vận động không ngừng của thông tin, sự bền vững, hội nhập thế giới với khoa học và công nghệ hiện đại.",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Chuẩn mực chung của VNPT là gì?",
+        "choices": [
+            "Cuộc sống văn minh",
+            "Cống hiến hết mình",
+            "Chân thành cởi mở",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Sức mạnh thương hiệu 'VNPT - Cuộc sống đích thực' được tạo nên từ những giá trị nào?",
+        "choices": [
+            "Con người đích thực",
+            "Môi trường đích thực",
+            "Sản phẩm đích thực",
+            "Cả 3 đều đúng"
+        ],
+        "correct": 3
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Slogan (khẩu hiệu) của VNPT là gì?",
+        "choices": [
+            "Trung thành – Dũng cảm – Tận tụy - Sáng tạo – Nghĩa tình",
+            "Vươn xa tỏa rộng, mọi lúc mọi nơi, kết nối mọi người.",
+            "VNPT – Cuộc sống đích thực"
+        ],
+        "correct": 2
+    },
+    {
+        "type": "mcq",
+        "q": "Anh (Chị) hãy cho biết Phẩm chất của người VNPT là gì?",
+        "choices": [
+            "Trí cao - Tầm rộng - Tâm sáng.",
+            "Trung thành - Dũng cảm - Tận tụy - Sáng tạo - Nghĩa tình",
+            "Nghĩa tình với thế hệ đi trước"
+        ],
+        "correct": 1
+    },
+    {
+        "type": "open",
+        "q": "Môn thể thao nào mà người thi đấu càng lùi càng thắng?",
+        "answer": "Kéo co"
+    },
+    {
+        "type": "open",
+        "q": "Tôi đi khắp muôn nơi, không chân vẫn chạy, mang tín hiệu đến mọi nhà. Tôi là gì?",
+        "answer": "Sóng viễn thông (hoặc tín hiệu mạng)"
+    }
+]
+;
+
+let questions = [...defaultQuestions]; // danh sách câu hỏi có thể rút gọn
+let cells = DEFAULT_CELLS;
+
+/* ========== canvas wheel ========== */
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+const wheelSize = canvas.width;
+const cx = wheelSize/2, cy = wheelSize/2, radius = wheelSize/2 - 4;
+
+let startAngle = 0;
+let arc = (2*Math.PI) / cells;
+let isSpinning = false;
+
+// tạo palette màu vui nhộn
+function getColors(n){
+  const palette = [];
+  for(let i=0;i<n;i++){
+    const hue = Math.round((i*360/n));
+    const sat = 70 + Math.floor(20*Math.sin(i));
+    palette.push(`hsl(${hue} ${sat}% 55%)`);
+  }
+  return palette;
+}
+
+let colors = getColors(cells);
+
+function drawWheel(){
+  cells = questions.length; // luôn cập nhật số ô
+  arc = (2 * Math.PI) / cells;
+  ctx.clearRect(0,0,wheelSize,wheelSize);
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(startAngle);
+  ctx.textAlign = "right";
+  ctx.font = "14px Inter, Arial";
+  for(let i=0;i<cells;i++){
+    const angle = i*arc;
+    ctx.beginPath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,radius,angle,angle+arc,false);
+    ctx.lineTo(0,0);
+    ctx.fill();
+    // text
+    ctx.save();
+    ctx.rotate(angle + arc/2);
+    ctx.fillStyle = "#041a1a";
+    ctx.translate(radius-12,0);
+    const label = `Câu ${i+1}`;
+    ctx.fillText(label,0,6);
+    ctx.restore();
+  }
+  ctx.restore();
+  // center circle
+  ctx.beginPath();
+  ctx.fillStyle = "#0845a6";
+  ctx.font = "bold 30px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#fff";
+  ctx.strokeText("VNPT LÂM ĐỒNG", cx, cy);
+  ctx.fillText("VNPT LÂM ĐỒNG", cx, cy);
+}
+
+
+/* ========== spin logic with easing ========== */
+function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+function spinToIndex(targetIndex){
+  if(isSpinning) return;
+  isSpinning = true;
+  spinStartSound();
+  const totalRotations = 4 + Math.floor(Math.random()*3); // random full rotations
+  const targetAngle = (2*Math.PI) * totalRotations - (targetIndex * arc) - arc/2 + (Math.random()*0.2 - 0.1);
+  const duration = 4200 + Math.random()*1600;
+  const start = performance.now();
+  const from = startAngle % (2*Math.PI);
+  function step(now){
+    const t = Math.min(1, (now - start) / duration);
+    const eased = easeOutCubic(t);
+    startAngle = from + (targetAngle - from) * eased;
+    drawWheel();
+    if(t < 1){
+      requestAnimationFrame(step);
+    } else {
+      stopSpinHandler();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+function stopSpinHandler(){
+  stopSpinSound();
+  isSpinning = false;
+  // compute landed index (arrow at top pointing to angle + 90deg earlier)
+  const degrees = (startAngle % (2*Math.PI));
+  const index = Math.floor((2*Math.PI - (degrees + arc/2) % (2*Math.PI)) / arc) % cells;
+  onLand(index);
+}
+
+/* ========== mapping wheel index -> question index ========== */
+/* we place questions into first questions.length cells */
+function onLand(cellIndex){
+  const qIndex = cellIndex; // mapping direct
+  if(qIndex >= questions.length){
+    showMessage("Ô trống — không có câu hỏi ở ô này.");
+    return;
+  }
+  showQuestionModal(qIndex);
+}
+
+/* ========== Modal logic ========== */
+const overlay = document.getElementById("overlay");
+const modalQ = document.getElementById("modalQ");
+const modalAnswers = document.getElementById("modalAnswers");
+const modalBody = document.getElementById("modalBody");
+const btnReveal = document.getElementById("btnReveal");
+const btnSkip = document.getElementById("btnSkip");
+const btnClose = document.getElementById("btnClose");
+
+let currentQuestionIndex = null;
+let fireworksActive = false;
+
+// show the modal for question index
+function showQuestionModal(index){
+  currentQuestionIndex = index;
+  const q = questions[index];
+  modalQ.innerText = `Câu ${index+1}: ${q.q}`;
+  modalBody.innerText = q.type === "open" ? "Theo bạn đáp án là gì? " : "";
+  modalAnswers.innerHTML = "";
+
+  if(q.type === "mcq"){
+    // create choice buttons
+    q.choices.forEach((ch, i) => {
+      const btn = document.createElement("button");
+      btn.innerText = ch;
+      btn.addEventListener("click", () => handleAnswer(i));
+      modalAnswers.appendChild(btn);
+    });
+    btnReveal.style.display = "none";
+  } else {
+    // open question: show just button to reveal
+	btnReveal.style.display = "inline-block";
+    const hint = document.createElement("div");
+    hint.className = "small muted";
+    //hint.innerText = "Câu hỏi vui ";
+    modalAnswers.appendChild(hint);
+  }
+  overlay.style.display = "flex";
+  playSound('reveal'); // small sound to open modal if set
+}
+
+function closeModal(){
+  overlay.style.display = "none";
+  stopFireworks();
+}
+
+// handle answer on mcq
+function handleAnswer(choiceIndex){
+  const q = questions[currentQuestionIndex];
+  if(q.correct === choiceIndex){
+    playSound('success');
+    showFireworks();
+    // remove question from array
+    questions.splice(currentQuestionIndex,1);
+    updateAfterChange();
+    setTimeout(closeModal, 2800);
+  } else {
+    playSound('fail');
+    // mark wrong visually
+    flashWrong(choiceIndex);
+  }
+}
+btnReveal.addEventListener("click", () => {
+  const q = questions[currentQuestionIndex];
+  // Hiện đáp án
+  modalBody.innerText = "Đáp án: " + (q.answer || "(không có đáp án cụ thể)");
+
+  // Tạo 2 nút trả lời đúng/sai
+  const btnCorrect = document.createElement("button");
+  btnCorrect.innerText = "✅ Trả lời đúng";
+  btnCorrect.classList.add("correct");
+  btnCorrect.addEventListener("click", () => {
+    playSound('success');
+    showFireworks();
+    questions.splice(currentQuestionIndex, 1);
+    updateAfterChange();
+    setTimeout(closeModal, 2000);
+  });
+
+  const btnWrong = document.createElement("button");
+  btnWrong.innerText = "❌ Trả lời sai";
+  btnWrong.classList.add("wrong");
+  btnWrong.addEventListener("click", () => {
+    playSound('fail');
+    flashWrongButton(btnWrong);
+  });
+
+  // Xóa nút reveal để tránh bấm lại
+  btnReveal.style.display = "none";
+  
+  // Thêm 2 nút vào phần answers
+  modalAnswers.appendChild(btnCorrect);
+  modalAnswers.appendChild(btnWrong);
+});
+
+function flashWrongButton(btn) {
+  btn.classList.add("wrong");
+  setTimeout(() => btn.classList.remove("wrong"), 800);
+}
+
+
+
+// skip / remove current
+btnSkip.addEventListener("click", ()=>{
+  if(currentQuestionIndex != null){
+    questions.splice(currentQuestionIndex,1);
+    updateAfterChange();
+    closeModal();
+  }
+});
+btnClose.addEventListener("click", closeModal);
+
+/* ========== audio handling (upload or none) ========== */
+const spinAudio = document.getElementById("spinAudio");
+const successAudio = document.getElementById("successAudio");
+const failAudio = document.getElementById("failAudio");
+const revealAudio = document.getElementById("revealAudio");
+
+spinAudio.src = "spin.mp3";
+successAudio.src = "success.mp3";
+failAudio.src = "https://drive.google.com/uc?export=view&id=1sgRhAuOT75xnsf1Edqvz7kbAmpSYUiN1";
+revealAudio.src = "reveal.mp3";
+
+document.getElementById("spinFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(f) spinAudio.src = "spin.mp3";
+});
+document.getElementById("successFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(f) successAudio.src = "success.mp3";
+});
+document.getElementById("failFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(f) failAudio.src = "fail.mp3";
+});
+document.getElementById("revealFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(f) revealAudio.src = "reveal.mp3";
+});
+
+function spinStartSound(){ try{ spinAudio.play().catch(()=>{}); }catch(e){} }
+function stopSpinSound(){ try{ spinAudio.pause(); spinAudio.currentTime = 0; }catch(e){} }
+function playSound(which){
+  try{
+    if(which === 'success' && successAudio.src) { successAudio.currentTime=0; successAudio.play(); }
+    if(which === 'fail' && failAudio.src) { failAudio.currentTime=0; failAudio.play(); }
+    if(which === 'reveal' && revealAudio.src) { revealAudio.currentTime=0; revealAudio.play(); }
+  }catch(e){}
+}
+
+/* ========== fireworks effect ========== */
+const fireCanvas = document.getElementById("fireCanvas");
+const fctx = fireCanvas.getContext("2d");
+function resizeFireCanvas(){ fireCanvas.width = innerWidth; fireCanvas.height = innerHeight; }
+resizeFireCanvas(); window.addEventListener('resize', resizeFireCanvas);
+
+let fireworks = [];
+function Particle(x,y,dx,dy,color){
+  this.x=x; this.y=y; this.vx=dx; this.vy=dy; this.alpha=1; this.color=color;
+}
+function spawnFirework(){
+  const count = 2000 + Math.floor(Math.random()*40);
+  const cx = innerWidth/2;
+  const cy = innerHeight/2 - 30;
+  for(let i=0;i<count;i++){
+    const angle = Math.random()*Math.PI*2;
+    const speed = 2 + Math.random()*4;
+    const dx = Math.cos(angle)*speed;
+    const dy = Math.sin(angle)*speed;
+    const hue = Math.floor(Math.random()*360);
+    fireworks.push(new Particle(cx,cy,dx,dy,`hsl(${hue} 90% 65%)`));
+  }
+}
+let fwAnim;
+function showFireworks(){
+  if(fireworksActive) return;
+  fireworksActive = true;
+  spawnFirework();
+  const start = performance.now();
+  function tick(now){
+    fctx.clearRect(0,0,fireCanvas.width,fireCanvas.height);
+    // draw particles
+    for(let p of fireworks){
+      fctx.globalAlpha = p.alpha;
+      fctx.fillStyle = p.color;
+      fctx.beginPath();
+      fctx.arc(p.x,p.y,3,0,Math.PI*2);
+      fctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.015; p.alpha -= 0.0015;
+    }
+    // remove faded
+    fireworks = fireworks.filter(p => p.alpha > 0.02);
+    if(fireworks.length > 0) fwAnim = requestAnimationFrame(tick);
+    else { fireworksActive=false; cancelAnimationFrame(fwAnim); fctx.clearRect(0,0,fireCanvas.width,fireCanvas.height); }
+  }
+  fwAnim = requestAnimationFrame(tick);
+}
+
+/* ========== utilities ========== */
+function flashWrong(choiceIndex){
+  // highlight wrong button briefly
+  const btns = modalAnswers.querySelectorAll("button");
+  btns.forEach((b,i)=> {
+    if(i === choiceIndex) {
+      b.classList.add("wrong");
+      setTimeout(()=> b.classList.remove("wrong"), 800);
+    }
+  });
+}
+function showMessage(msg){
+  const old = document.getElementById("quickmsg");
+  if(old) old.remove();
+  const el = document.createElement("div");
+  el.id = "quickmsg";
+  el.style.position = "fixed";
+  el.style.top = "18px";
+  el.style.right = "18px";
+  el.style.background = "rgba(0,0,0,0.6)";
+  el.style.color = "#dff8fb";
+  el.style.padding = "10px 14px";
+  el.style.borderRadius = "8px";
+  el.innerText = msg;
+  document.body.appendChild(el);
+  setTimeout(()=> el.remove(), 2600);
+}
+
+/* ========== Load / Reset / Export / UI ========== */
+document.getElementById("btnLoad").addEventListener("click", ()=>{
+  const txt = document.getElementById("qjson").value.trim();
+  if(!txt){ showMessage("Chưa nhập JSON, sử dụng bộ mặc định"); return; }
+  try{
+    const arr = JSON.parse(txt);
+    if(!Array.isArray(arr)) throw new Error("JSON phải là mảng");
+    questions = arr;
+    updateAfterChange();
+    showMessage("Đã load " + questions.length + " câu");
+  }catch(e){
+    alert("JSON không hợp lệ: " + e.message);
+  }
+});
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  questions = [...defaultQuestions];
+  document.getElementById("qjson").value = JSON.stringify(defaultQuestions, null, 2);
+  updateAfterChange();
+  showMessage("Đã reset về mặc định");
+});
+document.getElementById("btnShowRemaining").addEventListener("click", ()=>{
+  alert("Còn " + questions.length + " câu (trong " + cells + " ô)");
+});
+
+/* spin button */
+document.getElementById("spinBtn").addEventListener("click", ()=>{
+  if(isSpinning) return;
+  if(questions.length === 0){ showMessage("Không còn câu hỏi!"); return; }
+  // pick a random target index among occupied cells (0..questions.length-1)
+  const targetIdx = Math.floor(Math.random()*questions.length);
+  spinToIndex(targetIdx);
+});
+
+/* update wheel when question array changed */
+function updateAfterChange(){
+  // Ensure cells stays 65
+  cells = DEFAULT_CELLS;
+  arc = (2*Math.PI) / cells;
+  colors = getColors(cells);
+  drawWheel();
+  document.getElementById("cellsCount").innerText = cells;
+  document.getElementById("status").innerText = `Còn ${questions.length} câu — sẵn sàng`;
+}
+
+/* when land on question */
+function onLand(cellIndex){ /* override earlier definition to keep single canonical */
+  const qIndex = cellIndex;
+  if(qIndex >= questions.length){
+    showMessage("Ô trống — không có câu hỏi ở ô này.");
+    return;
+  }
+  showQuestionModal(qIndex);
+}
+
+/* attach keyboard ESC to close modal */
+document.addEventListener("keydown", (e)=>{ if(e.key === "Escape") closeModal(); });
+
+/* initial draw */
+document.getElementById("qjson").value = JSON.stringify(defaultQuestions, null, 2);
+updateAfterChange();
+
+/* stop spin / success/fail audio handling for older browsers */
+window.addEventListener("unload", ()=> { try{ spinAudio.pause(); }catch(e){} });
+
+</script>
+</body>
+</html>
